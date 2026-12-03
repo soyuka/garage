@@ -43,6 +43,16 @@ final class McpInputBoundsTest extends AppTestCase
         yield 'list_models: negative offset' => ['list_models', ['makeId' => 1, 'offset' => -5]];
         yield 'list_part_categories: search too long' => ['list_part_categories', ['carId' => 1, 'search' => str_repeat('a', 65)]];
         yield 'list_part_categories: negative offset' => ['list_part_categories', ['carId' => 1, 'offset' => -1]];
+        yield 'list_cars: no modelId' => ['list_cars', ['makeId' => 55, 'carType' => 'CV']];
+        yield 'list_cars: no makeId' => ['list_cars', ['modelId' => 1]];
+        yield 'list_models: no makeId' => ['list_models', []];
+        yield 'list_part_categories: no carId' => ['list_part_categories', []];
+        yield 'list_articles: no carId' => ['list_articles', ['categoryIds' => [1]]];
+        yield 'narrow_parts: no categoryId' => ['narrow_parts', ['carId' => 1]];
+        yield 'get_service_parts: no carId' => ['get_service_parts', ['service' => 'oil_change']];
+        yield 'get_service_parts: no service' => ['get_service_parts', ['carId' => 1]];
+        yield 'lookup_plate: no plate' => ['lookup_plate', []];
+        yield 'decode_vin: no vin' => ['decode_vin', []];
         yield 'list_cars: search too long' => ['list_cars', ['makeId' => 1, 'modelId' => 1, 'search' => str_repeat('a', 65)]];
         yield 'narrow_parts: make too long' => ['narrow_parts', ['carId' => 1, 'categoryId' => 1, 'make' => str_repeat('M', 41)]];
         yield 'lookup_plate: too long' => ['lookup_plate', ['plate' => str_repeat('A', 17)]];

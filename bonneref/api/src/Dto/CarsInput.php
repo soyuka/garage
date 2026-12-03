@@ -10,10 +10,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class CarsInput
 {
-    #[ApiProperty(description: 'TecDoc manufacturer id from list_makes')]
+    #[ApiProperty(description: 'TecDoc manufacturer id from list_makes', required: true)]
     public int $makeId;
 
-    #[ApiProperty(description: 'TecDoc model id from list_models')]
+    #[ApiProperty(description: 'TecDoc model id from list_models', required: true)]
     public int $modelId;
 
     #[ApiProperty(schema: ['type' => 'string', 'enum' => CarType::VALUES, 'default' => 'PC', 'description' => 'TecDoc vehicle type: PC (passenger car), CV (commercial vehicle) or MC (motorbike)'])]
