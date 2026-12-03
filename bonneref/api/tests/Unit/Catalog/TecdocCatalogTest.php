@@ -236,6 +236,25 @@ final class TecdocCatalogTest extends TestCase
         $this->assertNull($this->catalog->carMake(101222, CarType::PassengerCar));
     }
 
+    public function testTheCarTypeIsWhereTheCatalogFilesTheKtype(): void
+    {
+        $this->assertSame(CarType::PassengerCar, $this->catalog->carTypeOf(34247, 9523, CarType::CommercialVehicle));
+        $this->assertSame(CarType::CommercialVehicle, $this->catalog->carTypeOf(1446, null, CarType::PassengerCar));
+        $this->assertSame(CarType::Motorbike, $this->catalog->carTypeOf(101222, null, CarType::PassengerCar));
+        $this->assertNull($this->catalog->carTypeOf(999999999, null, CarType::PassengerCar));
+    }
+
+    public function testAKtypeFiledUnderTwoTypesIsSettledByItsModel(): void
+    {
+        $pdo = new \PDO('sqlite:'.$this->dir.'/catalog.sqlite');
+        $pdo->exec("INSERT INTO cv_type VALUES (34247, 3421, '60 E 13', 1991, 1, 2015, 9, 116, 0, 85, 0, 3908, 600, 3, 1, 0, 1324)");
+
+        $this->assertSame(CarType::PassengerCar, $this->catalog->carTypeOf(34247, 9523, CarType::CommercialVehicle));
+        $this->assertSame(CarType::CommercialVehicle, $this->catalog->carTypeOf(34247, 3421, CarType::PassengerCar));
+        $this->assertSame(CarType::CommercialVehicle, $this->catalog->carTypeOf(34247, null, CarType::CommercialVehicle));
+        $this->assertSame(CarType::PassengerCar, $this->catalog->carTypeOf(34247, 1, CarType::PassengerCar));
+    }
+
     public function testMotorbikeCategoriesComeFromThePassengerTreeThroughMcTypeGenart(): void
     {
         $this->assertEquals(

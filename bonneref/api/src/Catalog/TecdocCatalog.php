@@ -127,6 +127,23 @@ final class TecdocCatalog implements PartsCatalog
         return \is_string($make) && '' !== $make ? $make : null;
     }
 
+    public function carTypeOf(int $carId, ?int $modelId, CarType $preferred): ?CarType
+    {
+        $filed = array_values(array_filter(
+            [$preferred, ...array_filter(CarType::cases(), static fn (CarType $type): bool => $type !== $preferred)],
+            fn (CarType $type): bool => [] !== $this->rows(\sprintf('SELECT model_id FROM %s WHERE type_id = :carId', self::profile($type)['type']), ['carId' => $carId]),
+        ));
+        if (null !== $modelId) {
+            foreach ($filed as $type) {
+                if ([] !== $this->rows(\sprintf('SELECT 1 FROM %s WHERE type_id = :carId AND model_id = :modelId', self::profile($type)['type']), ['carId' => $carId, 'modelId' => $modelId])) {
+                    return $type;
+                }
+            }
+        }
+
+        return $filed[0] ?? null;
+    }
+
     public function carIdentity(int $carId, CarType $carType): ?array
     {
         $engine = CarType::PassengerCar === $carType

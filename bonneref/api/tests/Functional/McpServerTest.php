@@ -82,7 +82,7 @@ final class McpServerTest extends AppTestCase
         $content = $result['result']['structuredContent'];
         $this->assertSame('IVECO', $content['make']);
         $this->assertSame(34247, $content['carId']);
-        $this->assertSame('CV', $content['carType']);
+        $this->assertSame('PC', $content['carType']);
     }
 
     /**

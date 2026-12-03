@@ -203,11 +203,11 @@ final class FinderJournalTest extends AppTestCase
         self::assertResponseIsSuccessful();
 
         $search = $this->rows()[0]->getSearch();
-        $this->assertSame(['XC302ZC', 34247, 'CV', 'IVECO', 'DAILY'], [$search['plate'], $search['carId'], $search['carType'], $search['make'], $search['model']]);
+        $this->assertSame(['XC302ZC', 34247, 'PC', 'IVECO', 'DAILY'], [$search['plate'], $search['carId'], $search['carType'], $search['make'], $search['model']]);
 
         $listed = $this->members($client->request('GET', '/agent/turns?surface=finder', ['headers' => self::authHeaders() + ['Accept' => 'application/ld+json']])->toArray());
         $this->assertSame('p/XC302ZC', $listed[0]['route']);
-        $this->assertSame(['plate' => 'XC302ZC', 'carId' => 34247, 'carType' => 'CV', 'make' => 'IVECO', 'model' => 'DAILY', 'engine' => 'CLASSE C · F1AE0481B'], $listed[0]['vehicle']);
+        $this->assertSame(['plate' => 'XC302ZC', 'carId' => 34247, 'carType' => 'PC', 'make' => 'IVECO', 'model' => 'DAILY', 'engine' => 'CLASSE C · F1AE0481B'], $listed[0]['vehicle']);
     }
 
     public function testAnAgentRowRoutesToTheVehicleAndCategoryItShowed(): void

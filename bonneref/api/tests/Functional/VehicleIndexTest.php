@@ -42,7 +42,7 @@ final class VehicleIndexTest extends AppTestCase
         static::createClient()->request('GET', '/vehicles/XC302ZC');
         self::assertResponseIsSuccessful();
 
-        $car = $this->index()->find(34247, 'CV');
+        $car = $this->index()->find(34247, 'PC');
         $this->assertSame(['IVECO', 'DAILY', 'CLASSE C · F1AE0481B', 'siv'], [$car['make'], $car['model'], $car['engine'], $car['source']]);
     }
 

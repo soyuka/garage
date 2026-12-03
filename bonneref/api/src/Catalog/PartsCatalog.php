@@ -34,6 +34,13 @@ interface PartsCatalog
     public function carMake(int $carId, CarType $carType): ?string;
 
     /**
+     * The type the catalogue files this kType under, which may differ from the registry's genre (a CTTE van is a
+     * TecDoc passenger car). Each type numbers its kTypes on its own, so $modelId settles an id filed under two types,
+     * then $preferred. Null when the catalogue does not know the kType.
+     */
+    public function carTypeOf(int $carId, ?int $modelId, CarType $preferred): ?CarType;
+
+    /**
      * The make, model and type names of this kType as the catalogue names them; null when the catalogue does not know the car.
      *
      * @return array{make: string, model: string, engine: string}|null
