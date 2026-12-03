@@ -167,3 +167,14 @@ Then `230fc36` alone (bonneref-garage + scheduler, prod checkout fast-forwarded 
 out): the in-app agent sees list_makes / list_models again. list_cars needs their makeId/modelId, so after a plate
 miss the agent had no route to a carId and web-searched the F800 GSA oil filter; TecDoc carries it under
 `BMW MOTORCYCLES` (manufacturer 4081, model 12108, F 800 GS Adventure K75 types 101222/101223).
+
+## 2026-12-03 deploy: plate carType from TecDoc, required tool arguments
+
+Deployed `81fa77f` (bonneref-api only). AJ-019-XG (Iveco Daily, SIV genre `CTTE`) found nothing: the plate gave
+`carId 34247` with `carType CV` from the genre, but TecDoc files light vans as passenger cars (`pc_type`, model 9523
+"DAILY III Kasten/Kombi"), so `set_vehicle` refused it and the agent wandered into the empty CV shells 4657/5627
+("Daily II/III", zero types in `cv_type` and `pc_type`). `carType` now comes from the table holding the kType
+(`TecdocCatalog::carTypeOf`), the plate's `tecdoc_model_id` settles ids filed under both (25415 pc/cv ids overlap
+on the 2020 catalogue), the genre is only the fallback; `genre` stays on the vehicle as registry data. Also: no MCP
+tool schema declared `required`, so `list_cars` without `modelId` crashed with -32603; ids now carry
+`required: true` and a missing one answers `invalid_input`. Verified on prod: `carTypeOf(34247, 9523, CV)` = PC.
