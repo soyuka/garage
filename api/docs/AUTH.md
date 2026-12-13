@@ -36,7 +36,7 @@ advertises neither DCR nor URL-based client IDs, so stock Goose cannot register 
 | RFC 9728 metadata endpoint | `src/Controller/Mcp/ProtectedResourceMetadataController.php` |
 | `WWW-Authenticate` challenge on 401 | `src/EventListener/McpProtectedResourceChallengeListener.php` |
 | `api` firewall + write/agent `access_control` | `config/packages/security.yaml` |
-| Issuer | `CASDOOR_ISSUER=https://auth.bonneref.fr` (`.env`, `.env.stage`; injected as container env by `compose.stage.yaml`) |
+| Issuer | `CASDOOR_ISSUER=https://auth.bonneref.fr/orgs/bonneref` (`.env`, `.env.stage`; injected as container env by `compose.stage.yaml`) |
 | Dashboard OAuth client (PKCE) + `authFetch` | `dashboard/src/auth.ts`, `dashboard/src/AuthGate.tsx` |
 
 ## Audience (since 2026-11-09)
@@ -119,8 +119,12 @@ mpa calls the bonneref catalogue and plate lookup as itself, on behalf of the en
 
 ## The hosted Casdoor
 
-Discovery: <https://auth.bonneref.fr/.well-known/openid-configuration> (`issuer` is
-`https://auth.bonneref.fr`, `registration_endpoint` is advertised). The php container fetches discovery
+Discovery: <https://auth.bonneref.fr/orgs/bonneref/.well-known/openid-configuration> (`issuer` is
+`https://auth.bonneref.fr/orgs/bonneref`, `registration_endpoint` and `client_id_metadata_document_supported` are advertised). Org `bonneref`
+has its own issuer (Casdoor `UseOrganizationIssuer`, since 2026-12-12): from 4.26 on, the root metadata at
+`https://auth.bonneref.fr/.well-known/…` advertises DCR and CIMD only for the `built-in` org, which has them
+off, so MCP clients pointed at the root issuer found no way to register. Endpoints themselves stay at the
+origin (`/api/login/oauth/access_token`, `/api/logout`); only the authorize endpoint gains `/orgs/bonneref`. The php container fetches discovery
 and the JWKS from it server-side on token verification, so it needs outbound https; `CASDOOR_ISSUER`
 must equal the discovery `issuer` character for character or every token is rejected.
 
@@ -185,7 +189,7 @@ host's `/etc/hosts`; a `*.localhost` name does not work either, curl resolves th
 
 | Var | Purpose | Default |
 | --- | --- | --- |
-| `CASDOOR_ISSUER` | Issuer URL (`iss`); discovery at `$ISSUER/.well-known/openid-configuration`, JWKS at the `jwks_uri` it points to | `https://auth.bonneref.fr` |
+| `CASDOOR_ISSUER` | Issuer URL (`iss`); discovery at `$ISSUER/.well-known/openid-configuration`, JWKS at the `jwks_uri` it points to | `https://auth.bonneref.fr/orgs/bonneref` |
 | `DEFAULT_URI` | public origin; `DEFAULT_URI/mcp` is the primary MCP resource URI | `https://localhost` |
 | `MCP_RESOURCE_ALIASES` | extra MCP resource URIs (comma-separated, absolute) the same deployment answers on | empty (`.env.dev`: `http://localhost/mcp`) |
 | `OAUTH_CLIENT_AUDIENCES` | client_ids accepted as `aud` on the REST firewall | `671b8c86d75444f3f4c4,89646c002d2272351ca2` |

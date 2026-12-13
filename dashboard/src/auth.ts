@@ -20,17 +20,17 @@
 
 import { currentLocale } from './i18n/locale';
 
-const ISSUER = (import.meta.env.VITE_CASDOOR_ISSUER ?? 'https://auth.bonneref.fr').replace(/\/$/, '');
+const CASDOOR_URL = (import.meta.env.VITE_CASDOOR_URL ?? 'https://auth.bonneref.fr').replace(/\/$/, '');
 const CLIENT_ID = import.meta.env.VITE_CASDOOR_CLIENT_ID ?? '671b8c86d75444f3f4c4';
 const API = import.meta.env.VITE_API_BASE ?? '';
 const SCOPE = 'openid profile email offline_access';
 
 // The authorize step is a top-level navigation. The token POST goes straight to the issuer
 // (auth.bonneref.fr), whose CORS must allow the page origin.
-const AUTHORIZE_ENDPOINT = `${ISSUER}/login/oauth/authorize`;
-export const TOKEN_ENDPOINT = `${ISSUER}/api/login/oauth/access_token`;
+const AUTHORIZE_ENDPOINT = `${CASDOOR_URL}/login/oauth/authorize`;
+export const TOKEN_ENDPOINT = `${CASDOOR_URL}/api/login/oauth/access_token`;
 // From the issuer's /.well-known/openid-configuration (end_session_endpoint, checked 2026-11-09).
-const END_SESSION_ENDPOINT = `${ISSUER}/api/logout`;
+const END_SESSION_ENDPOINT = `${CASDOOR_URL}/api/logout`;
 
 const CALLBACK_PATH = '/callback';
 const TOKEN_KEY = 'mpa.auth.token';

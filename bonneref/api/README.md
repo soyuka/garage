@@ -52,7 +52,7 @@ Front, from `../`: `VITE_API_BASE=https://localhost:8444 npm run dev`.
 
 | variable | role |
 | --- | --- |
-| `CASDOOR_ISSUER` | OIDC issuer the bearer is checked against (`https://auth.bonneref.fr`) |
+| `CASDOOR_ISSUER` | OIDC issuer the bearer is checked against (`https://auth.bonneref.fr/orgs/bonneref`) |
 | `CASDOOR_ORGANIZATION` | Casdoor organization a token's `owner` claim must name (emails are unique per organization only); empty refuses every token |
 | `MCP_RESOURCE_ALIASES` | MCP resource URIs accepted in `aud` on `/mcp` besides `DEFAULT_URI/mcp` (comma-separated) |
 | `OAUTH_CLIENT_AUDIENCES` | client_ids accepted in `aud` on the REST routes (the bonneref front) |

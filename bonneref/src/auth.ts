@@ -3,7 +3,7 @@
 // allow the page origin. Local dev signs in on auth.bonneref.fr too, so its https://localhost
 // callback must be a registered redirect URI on that app.
 
-const ISSUER = (import.meta.env.VITE_CASDOOR_ISSUER ?? 'https://auth.bonneref.fr').replace(/\/$/, '');
+const CASDOOR_URL = (import.meta.env.VITE_CASDOOR_URL ?? 'https://auth.bonneref.fr').replace(/\/$/, '');
 const CLIENT_ID = import.meta.env.VITE_CASDOOR_CLIENT_ID ?? '89646c002d2272351ca2';
 const SCOPE = 'openid profile email';
 const BASE = import.meta.env.BASE_URL;
@@ -23,7 +23,7 @@ export interface StoredToken {
 
 const redirectUri = (): string => `${window.location.origin}${CALLBACK_PATH}`;
 
-export const TOKEN_ENDPOINT = `${ISSUER}/api/login/oauth/access_token`;
+export const TOKEN_ENDPOINT = `${CASDOOR_URL}/api/login/oauth/access_token`;
 
 export function base64urlEncode(bytes: Uint8Array): string {
   let binary = '';
@@ -123,7 +123,7 @@ export async function login(): Promise<void> {
     code_challenge: await pkceChallenge(verifier),
     code_challenge_method: 'S256',
   });
-  window.location.assign(`${ISSUER}/login/oauth/authorize?${params.toString()}`);
+  window.location.assign(`${CASDOOR_URL}/login/oauth/authorize?${params.toString()}`);
 }
 
 let exchangeInFlight: Promise<boolean> | null = null;

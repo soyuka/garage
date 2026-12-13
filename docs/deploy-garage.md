@@ -48,6 +48,47 @@ the Vite preamble hash. A new external origin in the Atelier build needs adding 
   and `https://garage.bonneref.fr/` for the post-logout redirect (Casdoor 4.20 matches scheme, host and path exactly).
 - Accounts must have `emailVerified=true`, both apps refuse the email owner claim otherwise.
 
+## Upgrading Casdoor
+
+Casdoor is service `casdoor` in `~/casdoor.compose.yml` (included by `~/compose.yml`), MariaDB container `mariadb`,
+db `casdoor`, config `~/casdoor/app.conf` (bind-mounted read-only). Keep it current: most releases carry security
+fixes (4.20 → 4.37 alone fixed cross-org token escalation, MFA bypass, DCR token abuse, several SSRFs).
+
+Upstream ships no migrations, xorm `Sync2` alters the schema at boot, and refuses to help on upgrade failures
+(casdoor/casdoor#6154). The trap: MariaDB counts *declared* varchar widths (x4 under utf8mb4) against the
+65535-byte row limit, and `Sync2` adds new columns before it converts old varchars to TEXT. Skipping versions
+therefore crash-loops on `Error 1118 Row size too large` (the `application` table sat at 63480 bytes on 4.20).
+
+```bash
+P=$(sed -nE 's#^dataSourceName = casdoor:([^@]*)@.*#\1#p' ~/casdoor/app.conf)
+docker exec -e MYSQL_PWD="$P" mariadb mariadb-dump -ucasdoor --single-transaction --routines --triggers casdoor \
+  | gzip > ~/backups/casdoor-<old>-$(date +%Y%m%d-%H%M).sql.gz
+cp ~/casdoor.compose.yml ~/backups/casdoor.compose.yml.<old>
+```
+
+Before bumping the tag, diff the target tag's `object/application.go` (and `user.go`, `organization.go`) xorm types
+against `information_schema.columns`, and apply every varchar → TEXT conversion the target declares by hand
+(lossless, the running version reads TEXT fine). Then bump the tag and
+`docker compose -f ~/compose.yml up -d --no-deps casdoor`; the first boot syncs for ~45 s. Rollback = old tag back:
+an older Casdoor tolerates the extra columns a newer one added.
+
+2026-12-12, 4.20.0 → 4.37.0: first attempt crash-looped (~4 min of auth down, rolled back), then
+`ALTER TABLE application MODIFY {signin_methods,signup_items,redirect_uris,signup_url,signin_url,forget_url,affiliation_url,other_domains} TEXT NULL`
+and the upgrade went through. Verified after: discovery advertises `urn:ietf:params:oauth:grant-type:jwt-bearer`
+(ID-JAG redemption, since 4.26), anonymous DCR, `mpa-service` client-credentials token. Dump:
+`~/backups/casdoor-4.20.0-20261212-1207.sql.gz`.
+
+Same day, org issuer: 4.37's root metadata advertises DCR/CIMD only for `built-in` (`dcr_policy=disabled`), so
+MCP clients and claude.ai found no `registration_endpoint`. Org `bonneref` now has `use_organization_issuer=1`:
+issuer `https://auth.bonneref.fr/orgs/bonneref`, stamped on every token of its apps (client credentials
+included). `CASDOOR_ISSUER` set to it in `~/bonneref/garage.env` and `~/bonneref/.env` (bonneref-api had relied on
+the image default), containers recreated; previous envs in `~/backups/*.env.20261212-*`. Old-issuer tokens 401,
+users sign in again. The fronts' Casdoor setting (renamed `VITE_CASDOOR_URL`, was `VITE_CASDOOR_ISSUER`) is the origin: it only builds endpoint URLs.
+claude.ai auto connect (ID-JAG, `jwt-bearer` grant) is not available: since 4.27.0 Casdoor redeems ID-JAGs only in
+the Commercial edition (`object/token_oauth.go`, `getEditionTokenError(edition.Commercial, edition.FeatureIdJag)`); the
+community build answers `unauthorized_client` in a 200, which claude.ai reports as `malformed_response`. The trusted
+issuer set on org `bonneref` for it was removed again. Users connect the normal way (CIMD/DCR + one sign-in).
+
 ## Rebuilding
 
 ```bash
@@ -59,7 +100,7 @@ docker compose -p soyuka -f ~/bonneref.compose.yml up -d --no-deps bonneref-gara
 D=~/bonneref/dashboard-build-$(date +%Y%m%d); mkdir -p $D && git archive HEAD dashboard | tar -x -C $D
 docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $D/dashboard:/app -w /app \
   -e VITE_API_BASE=https://garage.bonneref.fr -e VITE_MERCURE_URL=/.well-known/mercure \
-  -e VITE_CASDOOR_ISSUER=https://auth.bonneref.fr -e VITE_CASDOOR_CLIENT_ID=671b8c86d75444f3f4c4 \
+  -e VITE_CASDOOR_URL=https://auth.bonneref.fr -e VITE_CASDOOR_CLIENT_ID=671b8c86d75444f3f4c4 \
   node:22-alpine sh -c 'npm ci && npm run build'
 rsync -a --delete $D/dashboard/dist/ ~/sites/garage.bonneref.fr/
 # bonneref front: `vite build` defaults to base `/` (only the dev server uses /bonneref/), no env to set
