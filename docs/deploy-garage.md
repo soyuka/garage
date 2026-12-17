@@ -7,7 +7,7 @@ Public showcase of mon-parc-auto (mpa): the MCP server, the Atelier and a demo a
 
 | piece | where |
 | --- | --- |
-| mpa api (`api/`, `frankenphp_prod`) | container `bonneref-garage`, `127.0.0.1:5383`, env `~/bonneref/garage.env`, Mongo db `garage` on `bonneref-mongodb`, bills on `bonneref-minio` (`STORAGE_ADAPTER=s3`). The same container serves bonneref.fr `/garage/*` and garage.bonneref.fr. |
+| mpa api (`api/`, `frankenphp_prod`) | container `bonneref-garage`, `127.0.0.1:5383`, env `~/bonneref/garage.env`, Mongo db `garage` on `bonneref-mongodb`, bills and documents on `bonneref-s3` (`STORAGE_ADAPTER=s3`, see below). The same container serves bonneref.fr `/garage/*` and garage.bonneref.fr. |
 | Mercure hub | inside `bonneref-garage` (image Caddyfile `http://php:80` site; `MERCURE_HUB_UPSTREAM=127.0.0.1:80`), reached publicly as `https://garage.bonneref.fr/.well-known/mercure`. Private updates only: the subscriber token is the cookie `GET /agent/link` sets, so the hub must stay same-origin with the Atelier. |
 | Atelier (`dashboard/`) | static build in `~/sites/garage.bonneref.fr`, served by the host Caddy |
 | in-app agent turn | `AGENT_TURN_DISPATCH=terminate` (no worker, no Postgres; in-memory messenger DSNs) |
@@ -27,6 +27,14 @@ SYMFONY_TRUSTED_PROXIES=private_ranges          # scheme/host for the protected-
 ```
 
 APP_SECRET is the server's own (it keys the pilot-topic HMAC), never the committed dev value.
+
+## Object store (`bonneref-s3`), since 2026-12-17
+
+Garage (Deuxfleurs, `dxflrs/garage`, pinned tag) replaced MinIO, whose upstream repo is archived with open CVEs.
+Not to be confused with the `bonneref-garage` app. Single node, `replication_factor = 1`, bucket `bills`, internal
+network only (`http://bonneref-s3:3900`, region `us-east-1`). Config `~/bonneref/s3/garage.toml`, RPC secret in
+`~/bonneref/s3.env`, data under `~/bonneref/s3/{meta,data}`. The app key (`bonneref-garage`, read/write on `bills`)
+is `S3_ACCESS_KEY`/`S3_SECRET_KEY` in `garage.env`. Admin: `docker exec bonneref-s3 /garage <status|bucket info bills|key list>`.
 
 ## Host Caddy (`/etc/caddy/bonneref.fr.caddy`, `garage.bonneref.fr` block)
 
@@ -122,7 +130,7 @@ rsync -a --delete $F/bonneref/dist/ ~/sites/bonneref.fr/
 - Snapshot: `~/bonneref/demo-snapshot/garage/*.bson` (mongodump of the demo-owner docs).
 - Reset: `~/bonneref/bin/demo-reset.sh`, run by `demo-reset.timer` (systemd, 03:30 Europe/Paris). It deletes every
   doc with `owner = demo@bonneref.fr` in every `garage` collection except `users`, removes the demo's uploaded files
-  from MinIO, restores the snapshot, then re-asserts the Casdoor user's email and password.
+  from `bonneref-s3` (rclone), restores the snapshot, then re-asserts the Casdoor user's email and password.
   `demo-reset.sh --snapshot` re-captures the snapshot from the current demo docs. Never pipe its output into
   `head`: SIGPIPE kills it between the delete and the restore.
 
